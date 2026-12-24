@@ -1,0 +1,10 @@
+# REST API
+fastapi
+uvicorn
+python-multipart
+# Stronger pretrained backends for real data (need PyTorch)
+open_clip_torch      # BioCLIP image embeddings: FD_IMAGE_BACKEND=bioclip (see forest_detective/image.py)
+birdnetlib           # BirdNET audio predictions (see forest_detective/audio.py)
+PytorchWildlife      # MegaDetector v5 camera-trap detector: FD_MEGADETECTOR=1
+kaggle               # BirdCLEF / RFCx downloads
+pytest

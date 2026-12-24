@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fd_ui</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap">
+<style>
+:root{
+  --dusk:#0f2a2e; --canopy:#15373b; --ridge:#1c4448; --line:#2a5357;
+  --mist:#dde8e2; --mist-dim:#93aaa3;
+  --known:#9bc98a; --new:#b7a6e8; --unsure:#f4b740; --noise:#7e918b; --amber:#f4b740; --ember:#ff8a5b;
+  --display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body:"Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0 0 8px 0;background:transparent;color:var(--mist);font:15px/1.45 var(--body);-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--new);outline-offset:2px}
+.v-known{--v:var(--known)} .v-new{--v:var(--new)} .v-unsure{--v:var(--unsure)} .v-noise{--v:var(--noise)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--v);flex:none}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--mist-dim)}
+
+/* ---------- stat strip ---------- */
+.stats{display:flex;flex-wrap:wrap;gap:28px;padding:6px 2px 10px}
+.stat .n{font:700 40px/1 var(--display);letter-spacing:-.02em;color:var(--v,var(--mist))}
+.stat .l{color:var(--mist-dim);font-size:14px;margin-top:4px}
+
+/* ---------- case board ---------- */
+.board{display:flex;flex-direction:column;gap:10px}
+.board-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.search{flex:1 1 100%;background:var(--canopy);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:5px 12px;cursor:pointer;display:flex;gap:7px;align-items:center;transition:background .15s,border-color .15s}
+.chip[aria-pressed="true"]{background:var(--ridge);border-color:var(--v)}
+.chip[aria-pressed="false"]{opacity:.55}
+.rows{overflow-y:auto;border-radius:10px;border:1px solid var(--line);background:var(--canopy);contain:strict}
+.row{display:grid;grid-template-columns:6px 54px 1fr auto;gap:12px;align-items:center;padding:10px 14px 10px 0;border-bottom:1px solid var(--line);cursor:pointer;content-visibility:auto;contain-intrinsic-size:58px}
+.row:hover{background:var(--ridge)}
+.row[aria-selected="true"]{background:var(--ridge);box-shadow:inset 3px 0 0 var(--v)}
+.row .pri{height:100%;background:var(--ember);opacity:calc(var(--p) * .9 + .1)}
+.row .score{font:700 20px/1 var(--display);text-align:right}
+.row .subj{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .meta{color:var(--mist-dim);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .right{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:13px}
+.vtag{display:inline-flex;gap:6px;align-items:center;color:var(--v);font-weight:700}
+.flags{color:var(--mist-dim)}
+.empty{padding:28px;text-align:center;color:var(--mist-dim)}
+
+/* ---------- verdict card ---------- */
+.verdict{position:relative;border-radius:14px;padding:18px 20px;background:linear-gradient(120deg, color-mix(in srgb,var(--v) 16%, var(--canopy)), var(--canopy) 60%);border:1px solid color-mix(in srgb,var(--v) 45%, var(--line));overflow:visible}
+.verdict h2{font:700 34px/1.05 var(--display);margin:0;color:var(--v);letter-spacing:-.02em}
+.verdict .head{margin:8px 0 0;font-size:16px;max-width:62ch}
+.verdict .meta{display:flex;gap:22px;margin-top:14px;flex-wrap:wrap}
+.verdict .meta b{display:block;font:700 22px/1 var(--display)}
+.verdict .meta span{color:var(--mist-dim);font-size:13px}
+.ring{position:absolute;right:18px;top:16px;width:74px;height:74px}
+.ring circle{fill:none;stroke-width:7}
+.ring .bg{stroke:var(--line)} .ring .fg{stroke:var(--v);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)}
+.ring text{fill:var(--mist);font:700 18px var(--display)}
+.stamp{animation:stamp .55s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes stamp{0%{transform:scale(1.25);opacity:0;filter:blur(3px)}100%{transform:none;opacity:1;filter:none}}
+.reasons{margin:12px 0 0;padding-left:18px;color:var(--mist)}
+.reasons li{margin:3px 0}
+
+/* ---------- spectrogram player ---------- */
+.spec{border-radius:12px;background:var(--canopy);border:1px solid var(--line);padding:12px}
+.spec-top{display:flex;gap:10px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.play{width:42px;height:42px;border-radius:50%;border:none;background:var(--amber);color:#1d1a0f;cursor:pointer;display:grid;place-items:center;flex:none;transition:transform .15s}
+.play:active{transform:scale(.94)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:none;background:transparent;padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ridge);color:var(--new)}
+.spec-wrap{position:relative}
+.spec canvas{width:100%;display:block;border-radius:6px;image-rendering:pixelated}
+.spec .overlay{position:absolute;inset:0;pointer-events:none}
+.axis{display:flex;justify-content:space-between;font-size:12px;color:var(--mist-dim);margin-top:4px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+
+/* ---------- bars (lineup, plausibility, scores) ---------- */
+.bars{display:grid;grid-template-columns:minmax(120px,auto) 1fr auto;gap:8px 12px;align-items:center}
+.bars .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track{position:relative;height:12px;border-radius:6px;background:var(--ridge);overflow:visible}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--c,var(--known));width:0;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.mark{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--c);opacity:.9}
+.mark-l{position:absolute;top:-22px;font-size:11px;color:var(--c);white-space:nowrap;transform:translateX(-50%)}
+.bars-title{font:700 17px var(--display);margin:0 0 18px}
+.group{margin-bottom:18px}
+.group h3{font:700 17px var(--display);margin:0 0 8px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px}
+
+/* ---------- scatter ---------- */
+.scatter{position:relative;border-radius:12px;background:var(--canopy);border:1px solid var(--line)}
+.scatter canvas{display:block;width:100%}
+.tip{position:absolute;pointer-events:none;background:var(--dusk);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;transform:translate(12px,-50%);white-space:nowrap;opacity:0;transition:opacity .12s}
+.clist{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0}
+.clist .chip[aria-pressed="false"]{opacity:1}
+.clist .chip[aria-pressed="true"]{background:var(--ridge);border-color:var(--amber)}
+
+/* ---------- map ---------- */
+.map{border-radius:12px;background:var(--canopy);border:1px solid var(--line);padding:8px}
+.map svg{display:block;max-width:100%;height:auto}
+.pulse{animation:pulse 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{0%{transform:scale(1);opacity:.7}100%{transform:scale(2.6);opacity:0}}
+
+/* ---------- timeline ---------- */
+.tl svg{width:100%;display:block}
+
+/* ---------- camera frame ---------- */
+.frame{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#000;max-width:var(--mw,640px)}
+.frame img{display:block;width:100%;transition:filter .3s}
+.frame.enh img{filter:contrast(1.35) brightness(1.35) saturate(1.15)}
+.frame svg{position:absolute;inset:0;width:100%;height:100%}
+.frame .tools{position:absolute;right:10px;top:10px}
+.box{fill:none;stroke:var(--v);stroke-width:2.5;stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw .8s .2s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .box{stroke-dashoffset:0}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+"use strict";
+// ---------------------------------------------------------------------------------
+// Minimal Streamlit component protocol (no build step needed)
+// ---------------------------------------------------------------------------------
+const ST = {
+  send(type, data){ window.parent.postMessage(Object.assign({isStreamlitMessage:true, type}, data), "*"); },
+  ready(){ this.send("streamlit:componentReady", {apiVersion:1}); },
+  value(v){ this.send("streamlit:setComponentValue", {value:v, dataType:"json"}); },
+  height(h){ this.send("streamlit:setFrameHeight", {height:h}); },
+};
+const root = document.getElementById("root");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const VCLASS = {"Known species":"v-known","New lead":"v-new","Needs more evidence":"v-unsure","Noise / false alarm":"v-noise"};
+const VCOL = {"Known species":"#9bc98a","New lead":"#b7a6e8","Needs more evidence":"#f4b740","Noise / false alarm":"#7e918b"};
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let lastKey = null, cleanup = [];
+const updateHeight = () => {
+  const hPx = Math.max(document.body.scrollHeight, Math.ceil(root.getBoundingClientRect().height + 16));
+  ST.height(hPx);
+};
+let resizeObs = new ResizeObserver(() => updateHeight());
+resizeObs.observe(document.body);
+if (document.fonts && document.fonts.ready) { document.fonts.ready.then(updateHeight); }
+
+window.addEventListener("message", ev => {
+  const d = ev.data;
+  if (!d || d.type !== "streamlit:render") return;
+  const args = d.args || {};
+  const key = JSON.stringify(args);
+  if (key === lastKey) return;            // identical props: keep the current DOM (no flicker, no restart)
+  const firstOfKind = !lastKey || JSON.parse(lastKey).kind !== args.kind || (JSON.parse(lastKey).anim_key !== args.anim_key);
+  lastKey = key;
+  cleanup.forEach(f => f()); cleanup = [];
+  const fn = RENDER[args.kind];
+  root.innerHTML = "";
+  if (fn) fn(args, firstOfKind && !reduced);
+  requestAnimationFrame(updateHeight);
+  setTimeout(updateHeight, 150);
+  setTimeout(updateHeight, 550);
+});
+ST.ready();
+
+// helpers
+function countUp(el, to, dur=900, dec=0){
+  if (reduced){ el.textContent = to.toFixed(dec); return; }
+  const t0 = performance.now();
+  const step = t => { const k = Math.min(1,(t-t0)/dur), e = 1-Math.pow(1-k,3);
+    el.textContent = (to*e).toFixed(dec); if (k<1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function h(tag, attrs={}, html=""){ const e = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs)) e.setAttribute(k, v); e.innerHTML = html; return e; }
+
+// colour ramp for spectrograms: dusk -> teal -> mist -> firefly
+const LUT = (() => {
+  const stops = [[0,[15,42,46]],[0.35,[33,92,96]],[0.65,[120,180,160]],[0.85,[221,232,226]],[1,[244,183,64]]];
+  const out = new Uint8ClampedArray(256*3);
+  for (let i=0;i<256;i++){ const t=i/255; let j=0; while (j<stops.length-2 && t>stops[j+1][0]) j++;
+    const [a,ca]=stops[j],[b,cb]=stops[j+1], k=(t-a)/(b-a);
+    for (let c=0;c<3;c++) out[i*3+c] = ca[c]+(cb[c]-ca[c])*k; }
+  return out; })();
+
+const RENDER = {};
+
+// ---------------------------------------------------------------------------------
+// stat strip
+// ---------------------------------------------------------------------------------
+RENDER.stats = (a, anim) => {
+  const wrap = h("div",{class:"stats"});
+  (a.items||[]).forEach(it => {
+    const s = h("div",{class:`stat ${VCLASS[it.tone]||""}`}, `<div class="n num">0</div><div class="l">${esc(it.label)}</div>`);
+    if (it.color) s.style.setProperty("--v", it.color);
+    wrap.appendChild(s);
+    const n = s.querySelector(".n"), v = Number(it.value)||0, dec = it.decimals||0;
+    anim ? countUp(n, v, 900, dec) : (n.textContent = v.toFixed(dec));
+  });
+  root.appendChild(wrap);
+};
+
+// ---------------------------------------------------------------------------------
+// case board (clickable; returns the selected case id)
+// ---------------------------------------------------------------------------------
+RENDER.board = (a) => {
+  const cases = a.cases || [], verdicts = Object.keys(VCOL);
+  let active = new Set(a.verdicts || verdicts), q = "", sel = a.selected;
+  const wrap = h("div",{class:"board"});
+  const tools = h("div",{class:"board-tools"});
+  const search = h("input",{class:"search",type:"search",placeholder:"Search cases, species, sites","aria-label":"Search cases"});
+  tools.appendChild(search);
+  const counts = {}; cases.forEach(c => counts[c.verdict] = (counts[c.verdict]||0)+1);
+  verdicts.forEach(v => {
+    const b = h("button",{class:`chip ${VCLASS[v]}`,"aria-pressed":active.has(v)}, `<span class="dot"></span>${esc(v)} <span class="muted num">${counts[v]||0}</span>`);
+    b.onclick = () => { active.has(v) ? active.delete(v) : active.add(v); b.setAttribute("aria-pressed", active.has(v)); draw(); };
+    tools.appendChild(b);
+  });
+  const rows = h("div",{class:"rows",role:"listbox","aria-label":"Cases"}); rows.style.height = (a.height||520)+"px";
+  wrap.append(tools, rows); root.appendChild(wrap);
+  const maxScore = Math.max(1, ...cases.map(c => c.score||0));
+  function draw(){
+    const ql = q.toLowerCase();
+    const list = cases.filter(c => active.has(c.verdict) && (!ql || JSON.stringify(c).toLowerCase().includes(ql)));
+    if (!list.length){ rows.innerHTML = `<div class="empty">No cases match. Clear the search or turn a verdict back on.</div>`; return; }
+    rows.innerHTML = list.map(c => `
+      <div class="row ${VCLASS[c.verdict]||""}" role="option" tabindex="0" data-id="${esc(c.id)}" aria-selected="${c.id===sel}">
+        <div class="pri" style="--p:${(c.score||0)/maxScore}"></div>
+        <div class="score num" title="priority">${c.score ?? ""}</div>
+        <div style="min-width:0">
+          <div class="subj">${esc(c.subject)}</div>
+          <div class="meta">${esc(c.id)}, ${esc(c.site_name||c.site||"")}, ${esc(c.time||"")}${c.cluster?`, pattern ${esc(c.cluster)}`:""}</div>
+        </div>
+        <div class="right"><span class="vtag"><span class="dot"></span>${esc(c.verdict)}</span>
+          <span class="flags">${(c.tags||[]).map(esc).join("  ")}${c.level?` ${esc(c.level)}`:""}</span></div>
+      </div>`).join("");
+  }
+  rows.addEventListener("click", e => { const r = e.target.closest(".row"); if (!r) return; pick(r.dataset.id); });
+  rows.addEventListener("keydown", e => { const r = e.target.closest(".row"); if (!r) return;
+    if (e.key==="Enter"||e.key===" "){ e.preventDefault(); pick(r.dataset.id); }
+    if (e.key==="ArrowDown"){ e.preventDefault(); r.nextElementSibling?.focus(); }
+    if (e.key==="ArrowUp"){ e.preventDefault(); r.previousElementSibling?.focus(); } });
+  function pick(id){ sel = id; rows.querySelectorAll(".row").forEach(r => r.setAttribute("aria-selected", r.dataset.id===id)); ST.value(id); }
+  let t; search.oninput = () => { clearTimeout(t); t = setTimeout(() => { q = search.value; draw(); }, 80); };
+  draw();
+};
+
+// ---------------------------------------------------------------------------------
+// verdict card
+// ---------------------------------------------------------------------------------
+RENDER.verdict = (a, anim) => {
+  const conf = Math.max(0, Math.min(1, a.confidence||0)), C = 2*Math.PI*30;
+  const card = h("div",{class:`verdict ${VCLASS[a.verdict]||""}`}, `
+    <svg class="ring" viewBox="0 0 74 74" aria-label="confidence ${Math.round(conf*100)} percent">
+      <circle class="bg" cx="37" cy="37" r="30"/><circle class="fg" cx="37" cy="37" r="30" stroke-dasharray="${C}" stroke-dashoffset="${C}"/>
+      <text x="37" y="43" text-anchor="middle" class="num">${Math.round(conf*100)}</text></svg>
+    <h2 class="${anim?"stamp":""}">${esc(a.verdict)}</h2>
+    ${a.headline?`<p class="head">${esc(a.headline)}</p>`:""}
+    <div class="meta">${(a.meta||[]).map(m=>`<div><b class="num">${esc(m.value)}</b><span>${esc(m.label)}</span></div>`).join("")}</div>
+    ${(a.reasons||[]).length?`<ul class="reasons">${a.reasons.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>`:""}`);
+  root.appendChild(card);
+  const fg = card.querySelector(".fg");
+  requestAnimationFrame(() => requestAnimationFrame(() => fg.style.strokeDashoffset = C*(1-conf)));
+};
+
+// ---------------------------------------------------------------------------------
+// spectrogram scan player: the signature moment
+// ---------------------------------------------------------------------------------
+RENDER.spectrogram = (a, anim) => {
+  const specs = {}; if (a.spec) specs[a.spec_label||"Cleaned"] = a.spec; if (a.spec_raw) specs["Raw"] = a.spec_raw;
+  let mode = Object.keys(specs)[0];
+  const box = h("div",{class:"spec"});
+  const top = h("div",{class:"spec-top"});
+  const play = h("button",{class:"play","aria-label":"Play recording"}, playIcon());
+  if (!a.audio) play.disabled = true, play.style.opacity=.35;
+  top.appendChild(play);
+  if (Object.keys(specs).length>1){
+    const seg = h("div",{class:"seg",role:"group","aria-label":"Spectrogram view"});
+    Object.keys(specs).forEach(k => { const b = h("button",{"aria-pressed":k===mode}, esc(k));
+      b.onclick = () => { mode = k; seg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x===b)); paint(1); };
+      seg.appendChild(b); });
+    top.appendChild(seg);
+  }
+  if (a.saliency){ const s = h("button",{class:"chip v-new","aria-pressed":"true"}, `<span class="dot"></span>What the model listened to`);
+    s.onclick = () => { showSal = !showSal; s.setAttribute("aria-pressed", showSal); overlay(); }; top.appendChild(s); }
+  if (a.title) top.appendChild(h("div",{class:"muted"}, esc(a.title)));
+  const wrapC = h("div",{class:"spec-wrap"});
+  const cv = h("canvas"); const ov = h("canvas",{class:"overlay"});
+  wrapC.append(cv, ov);
+  const dur = a.duration || 5;
+  const axis = h("div",{class:"axis num"}, [0,.25,.5,.75,1].map(k=>`<span>${(dur*k).toFixed(1)} s</span>`).join(""));
+  const legend = h("div",{class:"legend"}, (a.boxes||[]).map(b=>`<span class="${VCLASS[b.verdict]||""}"><span class="dot"></span>${esc(b.label)}</span>`).join(""));
+  box.append(top, wrapC, axis, legend); root.appendChild(box);
+  let audio = null; if (a.audio){ audio = new Audio(a.audio); audio.preload = "auto"; }
+  let showSal = !!a.saliency, raf = 0, reveal = anim ? 0 : 1;
+  const H = (a.height||220);
+  function size(){ const w = wrapC.clientWidth; [cv,ov].forEach(c => { c.width = w*devicePixelRatio; c.height = H*devicePixelRatio; c.style.height = H+"px"; }); }
+  // pre-render each spectrogram once into an offscreen bitmap (cheap redraws later)
+  const bitmaps = {};
+  for (const [k,m] of Object.entries(specs)){
+    const rows = m.length, cols = m[0].length, off = document.createElement("canvas"); off.width = cols; off.height = rows;
+    const ctx = off.getContext("2d"), img = ctx.createImageData(cols, rows);
+    for (let y=0;y<rows;y++){ const r = m[y]; for (let x=0;x<cols;x++){ const v = r[x]*3, i=(y*cols+x)*4;
+      img.data[i]=LUT[v]; img.data[i+1]=LUT[v+1]; img.data[i+2]=LUT[v+2]; img.data[i+3]=255; } }
+    ctx.putImageData(img,0,0); bitmaps[k] = off;
+  }
+  const warp = a.scale==="linear" ? (f=>f) : a.scale==="log" ? (f=>Math.log(Math.max(f,1))) : (f=>2595*Math.log10(1+f/700));
+  const fy = f => { const lo=warp(a.fmin||200), hi=warp(a.fmax||10000); return (1-(warp(Math.max(f,a.fmin||200))-lo)/(hi-lo))*cv.height; };
+  function paint(k){
+    const ctx = cv.getContext("2d"), bm = bitmaps[mode];
+    ctx.clearRect(0,0,cv.width,cv.height); ctx.imageSmoothingEnabled = true;
+    const w = cv.width*k, sw = bm.width*k;
+    if (sw>0) ctx.drawImage(bm, 0,0,sw,bm.height, 0,0,w,cv.height);
+    if (k<1){ ctx.fillStyle = "rgba(244,183,64,.85)"; ctx.fillRect(w-2*devicePixelRatio,0,2*devicePixelRatio,cv.height); }
+  }
+  function overlay(t){
+    const ctx = ov.getContext("2d"); ctx.clearRect(0,0,ov.width,ov.height);
+    const W = ov.width, Hh = ov.height, dpr = devicePixelRatio;
+    if (showSal && a.saliency){ const g = a.saliency, gr = g.length, gc = g[0].length;
+      for (let i=0;i<gr;i++) for (let j=0;j<gc;j++){ const v = g[i][j]; if (v<.15) continue;
+        ctx.fillStyle = `rgba(255,138,91,${v*.4})`; ctx.fillRect(j*W/gc, i*Hh/gr, W/gc+1, Hh/gr+1); } }
+    if (reveal>=1) (a.boxes||[]).forEach(b => { const x0=b.t0/dur*W, x1=b.t1/dur*W, y0=fy(b.f1), y1=fy(b.f0);
+      ctx.strokeStyle = VCOL[b.verdict]||"#dde8e2"; ctx.lineWidth = 2*dpr; ctx.setLineDash([]); ctx.strokeRect(x0,y0,x1-x0,y1-y0);
+      ctx.fillStyle = ctx.strokeStyle; ctx.font = `${12*dpr}px Atkinson Hyperlegible, sans-serif`; ctx.fillText(b.label, x0+4*dpr, Math.max(14*dpr, y0-5*dpr)); });
+    if (t!=null){ ctx.fillStyle = "#f4b740"; ctx.fillRect(t/dur*W, 0, 2*dpr, Hh); }
+  }
+  size(); paint(reveal); overlay();
+  if (reveal<1){ const t0 = performance.now(), D = a.scan_ms || 1400;
+    const step = now => { reveal = Math.min(1,(now-t0)/D); paint(reveal); if (reveal<1) raf = requestAnimationFrame(step); else overlay(); };
+    raf = requestAnimationFrame(step); }
+  function tick(){ overlay(audio.currentTime); if (!audio.paused) raf = requestAnimationFrame(tick); }
+  if (audio){
+    play.onclick = () => { if (audio.paused){ audio.play(); } else { audio.pause(); } };
+    audio.onplay = () => { play.innerHTML = pauseIcon(); play.setAttribute("aria-label","Pause"); reveal = 1; paint(1); tick(); };
+    audio.onpause = audio.onended = () => { play.innerHTML = playIcon(); play.setAttribute("aria-label","Play recording"); overlay(audio.ended?null:audio.currentTime); };
+    cv.style.cursor = "pointer";
+    cv.onclick = e => { const r = cv.getBoundingClientRect(); audio.currentTime = (e.clientX-r.left)/r.width*dur; if (audio.paused) audio.play(); };
+  }
+  const ro = new ResizeObserver(() => { size(); paint(reveal); overlay(audio && !audio.paused ? audio.currentTime : null); }); ro.observe(wrapC);
+  cleanup.push(() => { cancelAnimationFrame(raf); ro.disconnect(); if (audio){ audio.pause(); audio.src=""; } });
+};
+function playIcon(){ return `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>`; }
+function pauseIcon(){ return `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z" fill="currentColor"/></svg>`; }
+
+// ---------------------------------------------------------------------------------
+// bars: suspect line-up, plausibility meters, scores
+// ---------------------------------------------------------------------------------
+RENDER.bars = (a, anim) => {
+  const items = a.items || [], max = a.max || Math.max(1, ...items.map(i => i.value||0), ...(a.marks||[]).map(m => m.at*1.15));
+  const wrap = h("div",{});
+  if (a.title) wrap.appendChild(h("p",{class:"bars-title"}, esc(a.title)));
+  if ((a.marks||[]).length) wrap.appendChild(h("div",{class:"legend",style:"margin:-14px 0 12px"}, a.marks.map(m=>`<span><span style="width:2px;height:14px;background:${m.color};display:inline-block"></span>${esc(m.label)} (${m.at})</span>`).join("")));
+  const g = h("div",{class:"bars"});
+  items.forEach((it, idx) => {
+    g.insertAdjacentHTML("beforeend", `<div class="name" title="${esc(it.label)}">${esc(it.label)}</div>
+      <div class="track" style="--c:${it.color||a.color||"#9bc98a"}"><div class="fill"></div>
+        ${(a.marks||[]).map(m=>`<div class="mark" style="left:${m.at/max*100}%;--c:${m.color}"></div>`).join("")}</div>
+      <div class="num muted">${it.text ?? (it.value!=null ? Number(it.value).toFixed(a.decimals ?? 2) : "n/a")}</div>`);
+  });
+  wrap.appendChild(g); root.appendChild(wrap);
+  const fills = g.querySelectorAll(".fill");
+  const set = () => fills.forEach((f,i) => f.style.width = `${Math.min(100,(items[i].value||0)/max*100)}%`);
+  if (anim) requestAnimationFrame(() => requestAnimationFrame(set)); else { fills.forEach(f => f.style.transition="none"); set(); }
+};
+
+RENDER.score_groups = (a, anim) => {
+  const wrap = h("div",{class:"cols"});
+  (a.groups||[]).forEach(gr => {
+    const el = h("div",{class:"group"}, `<h3>${esc(gr.title)}</h3>`);
+    const g = h("div",{class:"bars"});
+    gr.items.forEach(it => {
+      (it.values||[]).forEach((v,k) => {
+        g.insertAdjacentHTML("beforeend", `<div class="name">${k===0?esc(it.label):""}</div>
+          <div class="track" style="--c:${v.color}"><div class="fill" data-w="${Math.max(0,Math.min(1,v.value??0))*100}"></div></div>
+          <div class="num muted">${v.value==null?"n/a":(v.value*100).toFixed(0)+"%"} ${esc(v.name)}</div>`);
+      });
+    });
+    el.appendChild(g); wrap.appendChild(el);
+  });
+  root.appendChild(wrap);
+  const fills = wrap.querySelectorAll(".fill");
+  const set = () => fills.forEach(f => f.style.width = f.dataset.w + "%");
+  if (anim) requestAnimationFrame(() => requestAnimationFrame(set)); else { fills.forEach(f => f.style.transition="none"); set(); }
+};
+
+// ---------------------------------------------------------------------------------
+// cluster scatter (clickable; returns the clicked cluster id)
+// ---------------------------------------------------------------------------------
+const PALETTE = ["#f4b740","#9bc98a","#b7a6e8","#6fc3d1","#ff8a5b","#e6d36f","#7fb3ff","#e59ad4","#a0d8b3","#d9a56b","#c6c6f2","#8fd0c0"];
+RENDER.scatter = (a, anim) => {
+  const pts = a.points || [], H = a.height || 420;
+  const ids = [...new Set(pts.map(p => p.cluster).filter(Boolean))];
+  const col = c => c ? (a.colors?.[c] || PALETTE[ids.indexOf(c)%PALETTE.length]) : "#4d6d6c";
+  const wrap = h("div",{class:"scatter"}); const cv = h("canvas"); const tip = h("div",{class:"tip"});
+  const list = h("div",{class:"clist"});
+  (a.clusters||[]).forEach(c => { const b = h("button",{class:"chip","aria-pressed":String(c.id===a.selected)}, `<span class="dot" style="background:${col(c.id)}"></span>${esc(c.id)} <span class="muted">${esc(c.kind||"")}</span>`);
+    b.onclick = () => choose(c.id); list.appendChild(b); });
+  wrap.append(cv, tip); root.append(wrap, list);
+  let sel = a.selected, hover = null, start = performance.now(), raf = 0;
+  const xs = pts.map(p=>p.x), ys = pts.map(p=>p.y), x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys);
+  let P = [];
+  function layout(){ const w = wrap.clientWidth, d = devicePixelRatio; cv.width = w*d; cv.height = H*d; cv.style.height = H+"px";
+    const pad = 26*d; P = pts.map(p => ({...p, px: pad+(p.x-x0)/((x1-x0)||1)*(cv.width-2*pad), py: pad+(1-(p.y-y0)/((y1-y0)||1))*(cv.height-2*pad)})); }
+  function draw(now){
+    const ctx = cv.getContext("2d"), d = devicePixelRatio, k = anim ? Math.min(1,(now-start)/700) : 1, e = 1-Math.pow(1-k,3);
+    ctx.clearRect(0,0,cv.width,cv.height);
+    const cx = cv.width/2, cy = cv.height/2;
+    for (const p of P){ const x = cx+(p.px-cx)*e, y = cy+(p.py-cy)*e, dim = sel && p.cluster!==sel;
+      ctx.globalAlpha = dim ? .18 : (p.cluster ? .95 : .45);
+      ctx.fillStyle = col(p.cluster); ctx.beginPath();
+      const r = (p.verdict==="New lead"?5.5:4)*d*(p===hover?1.6:1);
+      if (p.verdict==="New lead"){ ctx.moveTo(x,y-r); ctx.lineTo(x+r,y); ctx.lineTo(x,y+r); ctx.lineTo(x-r,y); } else ctx.arc(x,y,r,0,7);
+      ctx.fill(); }
+    ctx.globalAlpha = 1;
+    if (k<1) raf = requestAnimationFrame(draw);
+  }
+  function choose(id){ sel = sel===id ? null : id; list.querySelectorAll(".chip").forEach(b => b.setAttribute("aria-pressed", b.textContent.trim().startsWith(sel||"\u0000"))); draw(performance.now()+1e4); ST.value(sel); }
+  cv.onmousemove = e => { const r = cv.getBoundingClientRect(), d = devicePixelRatio, mx=(e.clientX-r.left)*d, my=(e.clientY-r.top)*d;
+    let best=null, bd=(12*d)**2; for (const p of P){ const dd=(p.px-mx)**2+(p.py-my)**2; if (dd<bd){ bd=dd; best=p; } }
+    if (best!==hover){ hover = best; draw(performance.now()+1e4); }
+    if (best){ tip.style.opacity=1; tip.style.left=(best.px/d)+"px"; tip.style.top=(best.py/d)+"px";
+      tip.innerHTML = `<b>${esc(best.cluster||"no pattern")}</b> ${esc(best.label||"")}`; } else tip.style.opacity=0; };
+  cv.onmouseleave = () => { hover=null; tip.style.opacity=0; draw(performance.now()+1e4); };
+  cv.onclick = () => { if (hover?.cluster) choose(hover.cluster); };
+  layout(); raf = requestAnimationFrame(draw);
+  const ro = new ResizeObserver(() => { layout(); draw(performance.now()+1e4); }); ro.observe(wrap);
+  cleanup.push(() => { cancelAnimationFrame(raf); ro.disconnect(); });
+};
+
+// ---------------------------------------------------------------------------------
+// timeline strip: when and where a pattern was observed
+// ---------------------------------------------------------------------------------
+RENDER.timeline = (a, anim) => {
+  const ev = a.events||[], d0 = new Date(a.start), d1 = new Date(a.end), span = Math.max(1,(d1-d0)/864e5);
+  const lanes = [...new Set(ev.map(e=>e.lane))].sort(), W = Math.max(320, root.clientWidth||600), L = 70, rowH = 30, H = lanes.length*rowH+34;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(a.title||"timeline")}">`;
+  lanes.forEach((ln,i) => { const y = 14+i*rowH+rowH/2; s += `<text x="0" y="${y+4}" fill="#93aaa3" font-size="13">${esc(ln)}</text><line x1="${L}" x2="${W-10}" y1="${y}" y2="${y}" stroke="#2a5357"/>`; });
+  for (let k=0;k<=span;k+=Math.max(1,Math.round(span/7))){ const x = L+k/span*(W-L-10), dt = new Date(+d0+k*864e5);
+    s += `<text x="${x}" y="${H-4}" fill="#93aaa3" font-size="12" text-anchor="middle">${dt.getDate()} ${dt.toLocaleString("en",{month:"short"})}</text>`; }
+  ev.forEach((e,i) => { const x = L+((new Date(e.date)-d0)/864e5)/span*(W-L-10), y = 14+lanes.indexOf(e.lane)*rowH+rowH/2;
+    s += `<circle cx="${x}" cy="${y}" r="7" fill="${VCOL[e.verdict]||"#f4b740"}" opacity="0"><title>${esc(e.label||e.date)}</title>${anim?`<animate attributeName="opacity" from="0" to="1" begin="${i*0.07}s" dur=".35s" fill="freeze"/>`:`<set attributeName="opacity" to="1"/>`}</circle>`; });
+  root.appendChild(h("div",{class:"tl"}, s+"</svg>"));
+};
+
+// ---------------------------------------------------------------------------------
+// site map (SVG, offline; no map tiles needed)
+// ---------------------------------------------------------------------------------
+RENDER.sitemap = (a) => {
+  const S = a.sites||[], W = Math.max(420, root.clientWidth||700), H = a.height||420, padL = 40, labW = Math.min(360, W*0.42);
+  const mapW = W-labW-padL-20, cosl = Math.cos((S.reduce((t,s)=>t+s.lat,0)/(S.length||1))*Math.PI/180);
+  const la = S.map(s=>s.lat), lo = S.map(s=>s.lon*cosl), la0=Math.min(...la), la1=Math.max(...la), lo0=Math.min(...lo), lo1=Math.max(...lo);
+  const sc = Math.min((mapW-60)/((lo1-lo0)||1), (H-90)/((la1-la0)||1));
+  const X = s => padL+30+mapW/2-30+(s.lon*cosl-(lo0+lo1)/2)*sc, Y = s => H/2-(s.lat-(la0+la1)/2)*sc;
+  const vmax = Math.max(1,...S.map(s=>s.value||0)), e0 = Math.min(...S.map(s=>s.elevation||0)), e1 = Math.max(...S.map(s=>s.elevation||1));
+  // labels in a column on the right, sorted by y, spread so they never overlap
+  const order = [...S].sort((p,q)=>Y(p)-Y(q)), gap = Math.max(44, 0), top0 = 30;
+  let ly = order.map(s=>Y(s)); for (let i=0;i<ly.length;i++) ly[i] = Math.max(ly[i], i?ly[i-1]+gap:top0);
+  const over = ly.length ? ly[ly.length-1]-(H-30) : 0; if (over>0) for (let i=ly.length-1;i>=0;i--) ly[i] = Math.min(ly[i]-0, (i===ly.length-1?H-30:ly[i+1]-gap));
+  const lx = W-labW;
+  let g = "", lines = "", labels = "";
+  S.forEach(st => { const t = ((st.elevation||0)-e0)/((e1-e0)||1), r = 8+t*22;
+    g += `<circle cx="${X(st)}" cy="${Y(st)}" r="${r+10}" fill="#1c4448" fill-opacity="${.25+.35*t}"/>`; });
+  order.forEach((st,i) => { const r = 6+Math.sqrt((st.value||0)/vmax)*12, x=X(st), y=Y(st), hot=(st.highlight||0)>0, c = hot?"#f4b740":"#9bc98a";
+    if (hot) g += `<circle class="pulse" cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#f4b740" stroke-width="2"/>`;
+    g += `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" fill-opacity=".9" stroke="#0f2a2e" stroke-width="2"><title>${esc(st.name)}: ${st.value||0} detections</title></circle>`;
+    lines += `<path d="M${x+r+3} ${y} C ${lx-40} ${y}, ${lx-40} ${ly[i]}, ${lx-8} ${ly[i]}" fill="none" stroke="#2a5357" stroke-width="1.2"/>`;
+    labels += `<text x="${lx}" y="${ly[i]-3}" fill="${hot?"#f4b740":"#dde8e2"}" font-size="15" font-weight="700" font-family="Bricolage Grotesque, sans-serif">${esc(st.name)}</text>
+      <text x="${lx}" y="${ly[i]+15}" fill="#93aaa3" font-size="13">${st.elevation} m, ${esc(st.habitat||"")}, ${st.value||0} detections${hot?`, ${st.highlight} new leads`:""}</text>`; });
+  const legend = `<g transform="translate(${padL},${H-14})" font-size="12" fill="#93aaa3"><circle r="5" cx="0" cy="-4" fill="#f4b740"/><text x="10" y="0">has new leads</text>
+    <circle r="5" cx="118" cy="-4" fill="#9bc98a"/><text x="128" y="0">no new leads</text><circle r="9" cx="236" cy="-4" fill="#1c4448" fill-opacity=".6"/><text x="250" y="0">halo grows with elevation, dot with detections</text></g>`;
+  root.appendChild(h("div",{class:"map"}, `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Map of monitoring sites">${g}${lines}${labels}${legend}</svg>`));
+};
+
+// ---------------------------------------------------------------------------------
+// camera frame with animated detection boxes
+// ---------------------------------------------------------------------------------
+RENDER.frame = (a) => {
+  const W = Math.max(1, Number(a.width) || 1), H = Math.max(1, Number(a.height) || 1);
+  const f = h("div",{class:"frame"+(a.enhanced?" enh":"")});
+  if (a.max_width) f.style.setProperty("--mw", a.max_width+"px");
+  const fs = Math.max(12, Math.round(W / 62));
+  const pillH = Math.round(fs * 1.55);
+  const padX = Math.round(fs * 0.5);
+  const placed = [];
+  const overlaps = (ax0, ay0, ax1, ay1) => placed.some(r => ax0 < r[2] && ax1 > r[0] && ay0 < r[3] && ay1 > r[1]);
+
+  let rectsSvg = "", pillsSvg = "";
+  (a.boxes || []).forEach((b, idx) => {
+    const raw = (Array.isArray(b.bbox_norm) && b.bbox_norm.length === 4)
+      ? [b.bbox_norm[0]*W, b.bbox_norm[1]*H, b.bbox_norm[2]*W, b.bbox_norm[3]*H]
+      : (b.bbox || [0,0,0,0]);
+    const x0 = Math.max(0, Math.min(W, Number(raw[0]))), y0 = Math.max(0, Math.min(H, Number(raw[1])));
+    const x1 = Math.max(x0+2, Math.min(W, Number(raw[2]))), y1 = Math.max(y0+2, Math.min(H, Number(raw[3])));
+    const len = 2 * ((x1 - x0) + (y1 - y0));
+    const col = VCOL[b.verdict] || "#dde8e2";
+    const vcls = VCLASS[b.verdict] || "";
+    rectsSvg += `<rect class="box ${vcls}" vector-effect="non-scaling-stroke" style="--len:${len}" x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}"/>`;
+
+    const fullText = String(b.short_label || b.label || `#${idx+1}`);
+    const compactText = `#${idx+1}`;
+    const tryPlace = (txt) => {
+      const pw = Math.min(W - 8, Math.round(txt.length * fs * 0.60 + padX * 2));
+      const cands = [
+        [x0, y0 - pillH - 3],
+        [x0 + 3, y0 + 3],
+        [x0, y1 + 3],
+        [x1 - pw, y0 - pillH - 3],
+      ];
+      for (const [cx, cy] of cands){
+        const px = Math.max(4, Math.min(W - pw - 4, cx));
+        const py = Math.max(4, Math.min(H - pillH - 4, cy));
+        if (!overlaps(px - 2, py - 2, px + pw + 2, py + pillH + 2)){
+          return [px, py, pw, txt];
+        }
+      }
+      return null;
+    };
+    let pos = tryPlace(fullText) || tryPlace(compactText);
+    if (!pos){
+      const pw = Math.round(compactText.length * fs * 0.62 + padX * 2);
+      pos = [Math.max(4, Math.min(W - pw - 4, x0 + 2)), Math.max(4, Math.min(H - pillH - 4, y0 + 2)), pw, compactText];
+    }
+    const [px, py, pw, labelTxt] = pos;
+    placed.push([px, py, px + pw, py + pillH]);
+    pillsSvg += `<g>
+      <rect x="${px}" y="${py}" width="${pw}" height="${pillH}" rx="${Math.round(fs*0.35)}" fill="rgba(12,30,33,0.90)" stroke="${col}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+      <text x="${px + padX}" y="${py + Math.round(fs * 1.12)}" fill="${col}" font-size="${fs}" font-weight="700" font-family="Atkinson Hyperlegible, Segoe UI, sans-serif">${esc(labelTxt)}</text>
+    </g>`;
+  });
+
+  f.innerHTML = `<img alt="${esc(a.alt||"camera-trap frame")}" src="${a.src}">
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${rectsSvg}${pillsSvg}</svg>
+    <div class="tools"><button class="chip v-new" aria-pressed="${!!a.enhanced}"><span class="dot"></span>Enhance</button></div>`;
+  const b = f.querySelector("button"); b.onclick = () => { f.classList.toggle("enh"); b.setAttribute("aria-pressed", f.classList.contains("enh")); };
+  root.appendChild(f);
+  f.querySelector("img").onload = () => ST.height(Math.ceil(document.body.scrollHeight));
+};
+</script>
+</body>
+</html>

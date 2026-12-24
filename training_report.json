@@ -1,0 +1,213 @@
+{
+  "sklearn_version": "1.8.0",
+  "cache_fingerprint": "a620d2ba45efcddeafc9875bd566dac18868c774071eac84d24d4c65d02eac1a",
+  "counts": {
+    "train": 1472,
+    "val": 282,
+    "test": 283,
+    "unseen": 66,
+    "train_aug": 4416,
+    "excluded_train": 27,
+    "excluded_val": 7
+  },
+  "category_trials": [
+    {
+      "lr": 0.001,
+      "alpha": 0.001,
+      "batch_size": 64,
+      "val_f1": 0.9423674541617894,
+      "epoch": 2
+    },
+    {
+      "lr": 0.0005,
+      "alpha": 0.01,
+      "batch_size": 64,
+      "val_f1": 0.9407957214974759,
+      "epoch": 20
+    },
+    {
+      "lr": 0.001,
+      "alpha": 0.01,
+      "batch_size": 128,
+      "val_f1": 0.9422269941066767,
+      "epoch": 26
+    }
+  ],
+  "species_trials": [
+    {
+      "C": 0.5,
+      "val_macro_f1": 0.8396522245261739
+    },
+    {
+      "C": 1.0,
+      "val_macro_f1": 0.848817574167714
+    },
+    {
+      "C": 2.0,
+      "val_macro_f1": 0.8440366382243131
+    },
+    {
+      "C": 5.0,
+      "val_macro_f1": 0.8280657043962364
+    },
+    {
+      "C": 10.0,
+      "val_macro_f1": 0.8264165598899491
+    }
+  ],
+  "category_temperature": 0.7090684092620481,
+  "category_min_conf": 0.66,
+  "species_temperature": 0.404513322194468,
+  "category_test": {
+    "n": 283,
+    "accuracy": 0.9328621908127208,
+    "macro_f1": 0.9169631290711387,
+    "ece": 0.02498140646796347
+  },
+  "species_test": {
+    "n": 266,
+    "accuracy": 0.8834586466165414,
+    "macro_f1": 0.8596080644144503,
+    "ece": 0.02341841268443513
+  },
+  "species_class_count": 65,
+  "open_set_validation_selection": {
+    "precision_target_met": true,
+    "coverage": 0.8401639344262295,
+    "accuracy_when_accepted": 0.9658536585365853,
+    "novelty_threshold": 1.437007249030952,
+    "min_probability": 0.65
+  },
+  "open_set_test": {
+    "known": {
+      "n": 266,
+      "confirmed_rate": 0.8120300751879699,
+      "confirmed_correct_rate": 0.9583333333333334,
+      "noise_rate": 0.02631578947368421
+    },
+    "unseen": {
+      "n": 66,
+      "confirmed_rate": 0.30303030303030304,
+      "confirmed_correct_rate": 0.0,
+      "noise_rate": 0.16666666666666666
+    },
+    "negative": {
+      "n": 17,
+      "confirmed_rate": 0.058823529411764705,
+      "confirmed_correct_rate": 0.0,
+      "noise_rate": 0.8823529411764706
+    },
+    "novelty_auroc": 0.8642059694691273
+  },
+  "baseline_comparison": {
+    "category": {
+      "n": 283,
+      "accuracy": 0.9328621908127208,
+      "macro_f1": 0.9180491205309944,
+      "ece": 0.011261217164487816
+    },
+    "species_all_test": {
+      "n": 266,
+      "accuracy": 0.462406015037594,
+      "macro_f1": 0.3697356043258713,
+      "ece": 0.2310588934031644
+    },
+    "species_common_baseline": {
+      "n": 140,
+      "accuracy": 0.8785714285714286,
+      "macro_f1": 0.8962762138007238,
+      "ece": 0.06463348077876227
+    },
+    "species_common_candidate": {
+      "n": 140,
+      "accuracy": 0.8285714285714286,
+      "macro_f1": 0.6737510595465142,
+      "ece": 0.07042648604486981
+    },
+    "note": "Baseline loaded with pandas compatibility shim; sklearn original 1.9 vs runtime 1.8. Existing baseline may have been trained on overlapping groups."
+  },
+  "strict_rejection": {
+    "calibration": {
+      "proxy_folds": 4,
+      "proxy_unknown_count": 244,
+      "proxy_unknown_false_accept": 0.0942622950819672,
+      "validation_coverage": 0.5245901639344263,
+      "validation_accuracy_when_accepted": 0.9921875,
+      "threshold_target_met": true,
+      "known_max_novelty": 0.75,
+      "min_probability": 0.85
+    },
+    "regression_test": {
+      "known": {
+        "n": 266,
+        "confirmed_rate": 0.5263157894736842,
+        "confirmed_correct_rate": 1.0,
+        "noise_rate": 0.02631578947368421
+      },
+      "selected_species_regression": {
+        "purple_frog": {
+          "n": 2,
+          "raw_correct": 2,
+          "confirmed_correct": 1,
+          "confirmed_wrong": 0
+        },
+        "asian_elephant": {
+          "n": 1,
+          "raw_correct": 1,
+          "confirmed_correct": 1,
+          "confirmed_wrong": 0
+        },
+        "bengal_tiger": {
+          "n": 3,
+          "raw_correct": 3,
+          "confirmed_correct": 3,
+          "confirmed_wrong": 0
+        },
+        "sambar": {
+          "n": 2,
+          "raw_correct": 1,
+          "confirmed_correct": 1,
+          "confirmed_wrong": 0
+        },
+        "barking_deer": {
+          "n": 4,
+          "raw_correct": 4,
+          "confirmed_correct": 2,
+          "confirmed_wrong": 0
+        },
+        "spotted_deer": {
+          "n": 8,
+          "raw_correct": 8,
+          "confirmed_correct": 7,
+          "confirmed_wrong": 0
+        },
+        "leopard": {
+          "n": 5,
+          "raw_correct": 5,
+          "confirmed_correct": 5,
+          "confirmed_wrong": 0
+        },
+        "dragonfly": {
+          "n": 3,
+          "raw_correct": 3,
+          "confirmed_correct": 3,
+          "confirmed_wrong": 0
+        }
+      },
+      "unseen": {
+        "n": 66,
+        "confirmed_rate": 0.045454545454545456,
+        "confirmed_correct_rate": 0.0,
+        "noise_rate": 0.16666666666666666
+      },
+      "negative": {
+        "n": 17,
+        "confirmed_rate": 0.0,
+        "confirmed_correct_rate": null,
+        "noise_rate": 0.8823529411764706
+      },
+      "novelty_auroc": 0.8642059694691273
+    },
+    "note": "Thresholds chosen from class-held-out proxy validation only; test reused for reporting, not a fresh independent evaluation."
+  }
+}

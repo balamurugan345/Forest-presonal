@@ -1,0 +1,9 @@
+python-interpreter-path = ".venv/bin/python"
+python-version = "3.14"
+python-platform = "darwin"
+search-path = ["."]
+project-excludes = ["**/.venv/**", "**/__pycache__/**", "**/data/**", "**/outputs/**"]
+ignore-missing-imports = ["birdnetlib", "birdnetlib.*"]
+
+[errors]
+untyped-import = false
